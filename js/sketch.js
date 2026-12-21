@@ -1,18 +1,12 @@
 // sketch.js: wires the modules together.
 //
-// Stage 1 (camera and mask): a mirrored webcam with the body segmentation
-// mask shown by dimming everything that isn't the person. The dimming is a
-// stage 1 test view only; stage 2 replaces it with the clean plate and the
-// narrowing body.
+// Stage 2 (clean plate and narrowing): the mirror learns the empty room,
+// and the body can be narrowed over it. Until the timeline arrives in
+// stage 4, the N key switches the narrowing on and off.
 //
-// Keys: D toggles the debug overlay.
+// Keys: D debug overlay · N narrowing on/off (test) · hold P to see the plate
 
 const BACKGROUND = [14, 13, 12];
-
-// How dark the background gets in the stage 1 test view (0..1).
-const TEST_VIEW_DIM = 0.75;
-
-let dimLayer; // p5.Image, black where the mask says "not person"
 
 function preload() {
   Vision.preload(); // p5 waits here until the model has loaded.
@@ -33,38 +27,23 @@ function draw() {
     return;
   }
 
-  if (!Vision.started) {
-    Vision.start(Camera);
-    dimLayer = createImage(Vision.w, Vision.h);
-  }
-  Vision.update(Camera);
+  if (!Vision.started) Vision.start(Camera);
+  Body.update(deltaTime / 1000);
 
   const r = Camera.coverRect(width, height);
-  // In p5's global mode the main canvas's drawing functions live on `window`.
-  Camera.drawMirrored(window, r.x, r.y, r.w, r.h);
-
-  drawTestView(r);
-  Overlay.drawDebug();
-}
-
-// Darkens the background so you can see exactly what the mask thinks is you.
-// The mask is 320 px wide; drawing it scaled up softens its edge.
-function drawTestView(r) {
-  dimLayer.loadPixels();
-  const out = dimLayer.pixels;
-  const alpha = Vision.alpha;
-  for (let i = 0; i < alpha.length; i++) {
-    out[i * 4] = 0;
-    out[i * 4 + 1] = 0;
-    out[i * 4 + 2] = 0;
-    out[i * 4 + 3] = (1 - alpha[i]) * TEST_VIEW_DIM * 255;
+  if (keyIsDown(80) && Camera.plate) {
+    // P held: show the clean plate on its own, to check it for ghosts.
+    image(Camera.plate, r.x, r.y, r.w, r.h);
+  } else {
+    Body.draw(r);
   }
-  dimLayer.updatePixels();
-  image(dimLayer, r.x, r.y, r.w, r.h);
+
+  Overlay.drawDebug();
 }
 
 function keyPressed() {
   if (key === 'd' || key === 'D') Overlay.debug = !Overlay.debug;
+  if (key === 'n' || key === 'N') Body.target = Body.target > 0 ? 0 : 1;
 }
 
 function windowResized() {

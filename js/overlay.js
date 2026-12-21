@@ -50,6 +50,8 @@ const Overlay = {
       `person ${Vision.present ? 'yes' : 'no'}`,
       `camera ${Camera.width}x${Camera.height}`,
       `vision ${Vision.w}x${Vision.h}`,
+      `plate  ${(Vision.plateSeen * 100).toFixed(0)}% of room seen`,
+      `narrow ${(Body.narrowing * 100).toFixed(1)}%`,
     ];
 
     // Mask preview, bottom left, on a dark backing.
