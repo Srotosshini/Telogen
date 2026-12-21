@@ -11,3 +11,14 @@ body {
 canvas {
   display: block;
 }
+
+/* p5 shows this while preload() waits for the segmentation model. */
+#p5_loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 13px monospace;
+  color: rgba(237, 230, 218, 0.85);
+}

@@ -1,58 +1,72 @@
-// Telogen: sketch.js
+// sketch.js: wires the modules together.
 //
-// Stage 0 (setup): a blank sketch that proves p5 and ml5 both load from the
-// live URL. Later stages wire the camera, vision, timeline and render layers
-// together here, and draw the four layers in order every frame.
+// Stage 1 (camera and mask): a mirrored webcam with the body segmentation
+// mask shown by dimming everything that isn't the person. The dimming is a
+// stage 1 test view only; stage 2 replaces it with the clean plate and the
+// narrowing body.
+//
+// Keys: D toggles the debug overlay.
 
-// Expected library versions. These must match the pinned <script> tags in
-// index.html; the check below catches the two drifting apart.
-const EXPECTED_P5 = '1.11.13';
-const EXPECTED_ML5 = '1.5.1';
-
-// Warm off-white from the type spec (#EDE6DA), at 85% opacity.
-const INK = [237, 230, 218, 217];
 const BACKGROUND = [14, 13, 12];
+
+// How dark the background gets in the stage 1 test view (0..1).
+const TEST_VIEW_DIM = 0.75;
+
+let dimLayer; // p5.Image, black where the mask says "not person"
+
+function preload() {
+  Vision.preload(); // p5 waits here until the model has loaded.
+}
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   pixelDensity(1);
-  noLoop(); // Nothing moves yet, so draw once and again only on resize.
+  Camera.setup();
 }
 
 function draw() {
   background(BACKGROUND);
+  Overlay.measure();
 
-  const lines = [
-    'telogen · stage 0',
-    libraryStatus('p5', p5.prototype.VERSION, EXPECTED_P5),
-    libraryStatus('ml5', ml5Version(), EXPECTED_ML5),
-  ];
+  if (!Camera.ready) {
+    Overlay.message('waiting for camera · allow camera access to begin');
+    return;
+  }
 
-  noStroke();
-  fill(INK);
-  textFont('monospace');
-  textSize(13);
-  textAlign(CENTER, CENTER);
-  const lineHeight = 22;
-  const top = height / 2 - ((lines.length - 1) * lineHeight) / 2;
-  lines.forEach((line, i) => text(line, width / 2, top + i * lineHeight));
+  if (!Vision.started) {
+    Vision.start(Camera);
+    dimLayer = createImage(Vision.w, Vision.h);
+  }
+  Vision.update(Camera);
+
+  const r = Camera.coverRect(width, height);
+  // In p5's global mode the main canvas's drawing functions live on `window`.
+  Camera.drawMirrored(window, r.x, r.y, r.w, r.h);
+
+  drawTestView(r);
+  Overlay.drawDebug();
+}
+
+// Darkens the background so you can see exactly what the mask thinks is you.
+// The mask is 320 px wide; drawing it scaled up softens its edge.
+function drawTestView(r) {
+  dimLayer.loadPixels();
+  const out = dimLayer.pixels;
+  const alpha = Vision.alpha;
+  for (let i = 0; i < alpha.length; i++) {
+    out[i * 4] = 0;
+    out[i * 4 + 1] = 0;
+    out[i * 4 + 2] = 0;
+    out[i * 4 + 3] = (1 - alpha[i]) * TEST_VIEW_DIM * 255;
+  }
+  dimLayer.updatePixels();
+  image(dimLayer, r.x, r.y, r.w, r.h);
+}
+
+function keyPressed() {
+  if (key === 'd' || key === 'D') Overlay.debug = !Overlay.debug;
 }
 
 function windowResized() {
   resizeCanvas(windowWidth, windowHeight);
-  redraw();
-}
-
-// Returns the loaded ml5 version, 'missing' if ml5 didn't load at all, or
-// 'loaded' if ml5 is present but doesn't report a version.
-function ml5Version() {
-  if (typeof ml5 === 'undefined') return 'missing';
-  return ml5.version || 'loaded';
-}
-
-// One status line, e.g. "p5 1.11.13 ok" or "ml5 missing".
-function libraryStatus(name, found, expected) {
-  if (found === 'missing') return `${name} missing`;
-  if (found === expected) return `${name} ${found} ok`;
-  return `${name} ${found} (expected ${expected})`;
 }
