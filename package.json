@@ -1,0 +1,9 @@
+{
+  "name": "telogen",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A webcam mirror in which the viewer's body slowly thins while their hair starts to fall.",
+  "scripts": {
+    "start": "npx --yes http-server@14.1.1 . -p 8000 -c-1"
+  }
+}

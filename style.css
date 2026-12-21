@@ -1,0 +1,13 @@
+/* The canvas fills the window; nothing else should ever show. */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0e0d0c;
+}
+
+canvas {
+  display: block;
+}
