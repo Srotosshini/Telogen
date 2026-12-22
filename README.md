@@ -43,7 +43,7 @@ The three libraries are loaded from a CDN at the exact versions above, set in `i
 
 ## Status
 
-Stages 0 to 5 of 7 are built: setup, camera and mask, clean plate and narrowing, head and strands, the timeline, and text and sound. Testing and polish come next.
+Stages 0 to 5 of 7 are built. Stage 6 is under way: the visual polish is done, and testing with people comes next (see [TESTING.md](TESTING.md)).
 
 ## Keys
 

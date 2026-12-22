@@ -1,8 +1,8 @@
 // sketch.js: wires the modules together.
 //
 // Every frame: vision has already updated itself in the background; the
-// timeline decides what should be happening; the body, the strands and the
-// overlay are drawn in that order.
+// timeline decides what should be happening; then the body, the faded look,
+// the strands and the text are drawn in that order.
 //
 // Keys: D debug overlay · T time 10x faster · R reset · M sound
 // With the debug overlay on: → skip to the next state ·
@@ -10,13 +10,26 @@
 
 const BACKGROUND = [14, 13, 12];
 
+// The longest step the story takes in one frame. A hidden tab stops drawing,
+// so without this, coming back would jump the story ahead by minutes.
+const MAX_STEP_SECONDS = 0.1;
+
+// If the models can't load, preload() would wait forever: say so instead.
+function onLoadProblem() {
+  const el = document.getElementById('p5_loading');
+  if (el) el.textContent = 'The mirror could not load. Check your connection, then reload.';
+}
+window.addEventListener('error', onLoadProblem);
+window.addEventListener('unhandledrejection', onLoadProblem);
+
 function preload() {
   Vision.preload(); // p5 waits here until the model has loaded.
 }
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
-  pixelDensity(1);
+  pixelDensity(Sharpness.best());
+  Look.setup();
   Camera.setup();
   Strands.resize(width, height);
   // Canvas text doesn't trigger a font download by itself, so ask for it.
@@ -27,6 +40,10 @@ function draw() {
   background(BACKGROUND);
   Overlay.measure();
 
+  if (Camera.problem) {
+    Overlay.message(Camera.problem);
+    return;
+  }
   if (!Camera.ready) {
     Overlay.message(
       'Please allow the camera to begin.',
@@ -36,7 +53,8 @@ function draw() {
   }
 
   if (!Vision.started) Vision.start(Camera);
-  const dt = deltaTime / 1000;
+  const dt = Math.min(deltaTime / 1000, MAX_STEP_SECONDS);
+  if (Sharpness.shouldDrop(dt, Overlay.fps)) windowResized();
 
   // The timeline reads presence and sets everything else.
   Timeline.update(dt, Vision.present, Strands.count + Strands.landed > 0);
@@ -56,6 +74,7 @@ function draw() {
     image(Camera.plate, r.x, r.y, r.w, r.h);
   } else {
     Body.draw(r);
+    Look.draw(dt);
   }
   Overlay.drawShade(dt, r);
   Strands.draw();
@@ -87,6 +106,9 @@ function burst(n) {
 }
 
 function windowResized() {
-  resizeCanvas(windowWidth, windowHeight);
+  pixelDensity(Sharpness.best());
+  resizeCanvas(windowWidth, windowHeight, true); // true: no extra redraw
   Strands.resize(width, height);
 }
+
+if (typeof p5 === 'undefined') onLoadProblem();

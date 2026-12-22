@@ -29,33 +29,48 @@ const PLATE_LEARN_RATE = 0.25;
 const PLATE_LOOKS_NEEDED = 12;
 
 const Camera = {
-  video: null,
+  video: null, // <video> element, never added to the page
+  problem: null, // why there's no camera, in words for the viewer
   plate: null, // p5.Graphics: the empty room, mirrored, at camera resolution
   plateScratch: null, // p5.Graphics: reused while updating the plate
   plateSmall: null, // p5.Graphics: the plate shrunk to the mask's size
   plateFill: null, // p5.Image: bridged colours where the room was never seen
 
-  setup() {
-    this.video = createCapture({
-      video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-      audio: false,
-    });
-    // p5 adds the <video> to the page; we draw it onto the canvas instead.
-    this.video.hide();
+  // Asks for the camera. If that fails, `problem` says why in plain words.
+  async setup() {
+    const el = document.createElement('video');
+    el.muted = true;
+    el.playsInline = true; // Or phones open the video full screen.
+    try {
+      el.srcObject = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+        audio: false,
+      });
+      this.video = el;
+      await el.play();
+    } catch (err) {
+      console.warn('camera problem', err);
+      this.video = null;
+      this.problem =
+        err.name === 'NotAllowedError'
+          ? 'The camera is blocked. Allow it in your browser, then reload.'
+          : err.name === 'NotReadableError'
+            ? 'The camera is busy in another app. Close that app, then reload.'
+            : 'No camera was found. This piece needs one to be a mirror.';
+    }
   },
 
   // True once the camera is delivering real frames with a known size.
   get ready() {
-    const el = this.video && this.video.elt;
-    return Boolean(el && el.readyState >= 2 && el.videoWidth > 0);
+    return Boolean(this.video && this.video.readyState >= 2 && this.video.videoWidth > 0);
   },
 
   get width() {
-    return this.video.elt.videoWidth;
+    return this.video.videoWidth;
   },
 
   get height() {
-    return this.video.elt.videoHeight;
+    return this.video.videoHeight;
   },
 
   // The rectangle that makes the video fill a w x h area with no bars,
@@ -73,7 +88,7 @@ const Camera = {
     g.push();
     g.translate(x + w, y);
     g.scale(-1, 1);
-    g.image(this.video, 0, 0, w, h);
+    g.drawingContext.drawImage(this.video, 0, 0, w, h);
     g.pop();
   },
 
@@ -157,10 +172,10 @@ const Camera = {
   },
 };
 
-// An offscreen layer at 1:1 pixels.
-function makeLayer(w, h) {
+// An offscreen layer, at 1:1 pixels unless a density is given.
+function makeLayer(w, h, density = 1) {
   const g = createGraphics(w, h);
-  g.pixelDensity(1);
+  g.pixelDensity(density);
   return g;
 }
 

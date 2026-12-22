@@ -140,7 +140,8 @@ const Overlay = {
     textFont(SERIF);
     textSize(this.serifSize());
     textAlign(CENTER, CENTER);
-    lines.forEach((words, i) => text(words, width / 2, height / 2 + i * this.serifSize() * 1.5));
+    textWrap(WORD);
+    text(lines.join('\n'), this.margin(), 0, width - this.margin() * 2, height);
     pop();
   },
 
@@ -281,7 +282,7 @@ const Overlay = {
       `narrow ${(Body.narrowing * 100).toFixed(1)}%`,
       `head   ${Vision.head ? `from ${Vision.head.source}` : 'none'}`,
       `strands ${Strands.count} falling · ${Strands.landed} landed`,
-      `sound  ${Sound.status}`,
+      `sound  ${Sound.status} · sharpness ${pixelDensity().toFixed(1)}x`,
     ];
 
     // Mask preview, top left (the research lines are lower left).

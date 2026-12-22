@@ -58,10 +58,20 @@ const Strands = {
   spawnDebt: 0, // fractional strands owed by spawnAt()
   time: 0,
 
-  // Size the pile to the window. Resizing starts an empty pile.
+  // Sizes the pile to the window, stretching any strands already in it.
   resize(w, h) {
-    this.pile = makeLayer(w, h);
-    this.landed = 0;
+    if (!this.pile) {
+      this.pile = makeLayer(w, h, pixelDensity());
+      return;
+    }
+    // Resizing a canvas wipes it, so keep a copy and draw it back.
+    const copy = document.createElement('canvas');
+    copy.width = this.pile.elt.width;
+    copy.height = this.pile.elt.height;
+    copy.getContext('2d').drawImage(this.pile.elt, 0, 0);
+    this.pile.pixelDensity(pixelDensity());
+    this.pile.resizeCanvas(w, h);
+    this.pile.drawingContext.drawImage(copy, 0, 0, w, h);
   },
 
   // Removes every strand, live and landed.

@@ -7,6 +7,9 @@
 // plate can learn from exactly the frame the mask describes.
 // Everything else in the piece reads only what this module exposes:
 //
+// If several people are in view, everything below is about the largest one;
+// the others stay in the picture untouched.
+//
 //   Vision.present   true when someone is standing in front of the mirror
 //   Vision.mask      p5.Image, white, with the person as opaque alpha
 //   Vision.alpha     Float32Array, the same mask as numbers from 0 to 1
@@ -48,8 +51,9 @@ const PRESENCE_MIN_SHARE = 0.03;
 // slowly, so it runs about ten times a second to leave room for the mask.
 const FACE_WIDTH = 480;
 const FACE_INTERVAL_MS = 100;
-// A face older than this is ignored and the head comes from the mask alone.
-const FACE_STALE_MS = 600;
+// A lost face is forgotten at once; this only covers slow machines, where
+// the next reading can take a second or more.
+const FACE_STALE_MS = 2000;
 
 const Vision = {
   segmenter: null,
@@ -68,8 +72,14 @@ const Vision = {
   coverMask: null,
   plateSeen: 0,
   looks: null, // Uint8Array: person-free looks the plate has had, per pixel
-  grown: null, // Float32Array: scratch for growing the mask
+  grown: null, // Float32Array: everyone's mask, grown
+  grownOwn: null, // Float32Array: the followed person's mask, grown
   grownTmp: null,
+  own: null, // Uint8Array: 1 where the mask belongs to the followed person
+  wasOwn: null,
+  ownSmoothed: null, // Float32Array: `smoothed` with everyone else removed
+  labels: null, // Int32Array and stack: scratch for telling people apart
+  stack: null,
   faceMesher: null,
   faceInput: null, // p5.Graphics: the mirrored copy face mesh reads
   face: null, // latest face, { x0, x1, foreheadY } in 0..1, or null
@@ -85,6 +95,9 @@ const Vision = {
   preload() {
     this.segmenter = ml5.bodySegmentation('SelfieSegmentation', { maskType: 'person' });
     this.faceMesher = ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: false });
+    // Browsers hide errors from scripts on other sites, so listen directly.
+    this.segmenter.ready.catch(onLoadProblem);
+    this.faceMesher.ready.catch(onLoadProblem);
   },
 
   // Called once the camera is delivering frames, when we know its size.
@@ -101,7 +114,13 @@ const Vision = {
     this.coverMask = createImage(this.w, this.h);
     this.looks = new Uint8Array(this.w * this.h);
     this.grown = new Float32Array(this.w * this.h);
+    this.grownOwn = new Float32Array(this.w * this.h);
     this.grownTmp = new Float32Array(this.w * this.h);
+    this.own = new Uint8Array(this.w * this.h);
+    this.wasOwn = new Uint8Array(this.w * this.h);
+    this.ownSmoothed = new Float32Array(this.w * this.h);
+    this.labels = new Int32Array(this.w * this.h);
+    this.stack = new Int32Array(this.w * this.h);
     this.topEdge = new Int16Array(this.w).fill(-1);
     this.faceInput = makeLayer(FACE_WIDTH, Math.round((FACE_WIDTH * camera.height) / camera.width));
 
@@ -116,6 +135,15 @@ const Vision = {
     for (;;) {
       const g = this.faceInput;
       this.camera.drawMirrored(g, 0, 0, g.width, g.height);
+      if (this.bodyBox) {
+        // Blank out everything beside the followed person, so face mesh
+        // can't pick someone else's face.
+        const left = (this.bodyBox.x - 0.03) * g.width;
+        const right = (this.bodyBox.x + this.bodyBox.w + 0.03) * g.width;
+        g.drawingContext.fillStyle = '#000';
+        if (left > 0) g.drawingContext.fillRect(0, 0, left, g.height);
+        if (right < g.width) g.drawingContext.fillRect(right, 0, g.width - right, g.height);
+      }
       try {
         const faces = await this.faceMesher.detect(g);
         this.onFace(faces[0], g.width, g.height);
@@ -174,8 +202,12 @@ const Vision = {
     for (let i = 0; i < n; i++) {
       // The model's confidence for this pixel, 0..255 in the red channel.
       const fresh = data ? data[i * 4] / 255 : 0;
-      const s = keep * this.smoothed[i] + (1 - keep) * fresh;
-      this.smoothed[i] = s;
+      this.smoothed[i] = keep * this.smoothed[i] + (1 - keep) * fresh;
+    }
+    this.followLargest();
+
+    for (let i = 0; i < n; i++) {
+      const s = this.ownSmoothed[i];
 
       const a = smoothstep(MASK_EDGE_LOW, MASK_EDGE_HIGH, s);
       this.alpha[i] = a;
@@ -317,8 +349,10 @@ const Vision = {
   // the top of the head and the forehead; without one, just below the top
   // edge. Strands take this colour, so they look like the viewer's own.
   sampleHairColor() {
-    let y = this.head.y + 0.03;
-    if (this.face && millis() - this.faceTime < FACE_STALE_MS) {
+    let y = (this.topAt(this.head.x) ?? this.head.y) + 0.05;
+    // Only trust the face if the head came from it: with several people in
+    // view, face mesh may be looking at someone else.
+    if (this.face && this.head.source === 'face') {
       y = (this.head.y + this.face.foreheadY) / 2;
     }
     const f = this.frame;
@@ -345,10 +379,64 @@ const Vision = {
     }
   },
 
+  // Keeps only the largest connected person in `ownSmoothed`. The person
+  // already being followed gets a head start, so the piece doesn't hop
+  // between two people of about the same size.
+  followLargest() {
+    const { w, h, smoothed, labels, stack } = this;
+    [this.own, this.wasOwn] = [this.wasOwn, this.own];
+    labels.fill(0);
+    let best = 0;
+    let bestScore = 0;
+    let label = 0;
+
+    for (let start = 0; start < labels.length; start++) {
+      if (labels[start] || smoothed[start] <= MASK_EDGE_LOW) continue;
+      // Flood outwards from here, labelling everything that touches.
+      label++;
+      let score = 0;
+      let top = 0;
+      stack[top++] = start;
+      labels[start] = label;
+      while (top > 0) {
+        const i = stack[--top];
+        score += this.wasOwn[i] ? 1.5 : 1;
+        const x = i % w;
+        if (x > 0) top = visit(i - 1, top);
+        if (x < w - 1) top = visit(i + 1, top);
+        if (i >= w) top = visit(i - w, top);
+        if (i < w * (h - 1)) top = visit(i + w, top);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = label;
+      }
+    }
+
+    function visit(i, top) {
+      if (!labels[i] && smoothed[i] > MASK_EDGE_LOW) {
+        labels[i] = label;
+        stack[top++] = i;
+      }
+      return top;
+    }
+
+    for (let i = 0; i < labels.length; i++) {
+      this.own[i] = best > 0 && labels[i] === best ? 1 : 0;
+      this.ownSmoothed[i] = this.own[i] ? smoothed[i] : 0;
+    }
+  },
+
   // Builds the safe and cover masks from the person mask grown outward by
   // SAFETY_MARGIN, and records where the plate has now seen the empty room.
   updateMargins() {
     growMax(this.smoothed, this.grown, this.grownTmp, this.w, this.h, SAFETY_MARGIN);
+
+    // The plate must learn nobody, but only the followed person is erased
+    // and redrawn, so the cover is grown from their mask alone.
+    const everyone = this.grown;
+    const own = this.grownOwn;
+    growMax(this.ownSmoothed, own, this.grownTmp, this.w, this.h, SAFETY_MARGIN);
 
     this.safeMask.loadPixels();
     this.coverMask.loadPixels();
@@ -358,11 +446,11 @@ const Vision = {
 
     for (let i = 0; i < this.grown.length; i++) {
       // Fully safe only where even the grown mask is near zero.
-      const ok = 1 - smoothstep(0.05, 0.25, this.grown[i]);
+      const ok = 1 - smoothstep(0.05, 0.25, everyone[i]);
       safe[i * 4] = safe[i * 4 + 1] = safe[i * 4 + 2] = 255;
       safe[i * 4 + 3] = ok * 255;
       cover[i * 4] = cover[i * 4 + 1] = cover[i * 4 + 2] = 255;
-      cover[i * 4 + 3] = (1 - ok) * 255;
+      cover[i * 4 + 3] = smoothstep(0.05, 0.25, own[i]) * 255;
 
       if (ok > 0.9 && this.looks[i] < PLATE_LOOKS_NEEDED) this.looks[i]++;
       if (this.looks[i] >= PLATE_LOOKS_NEEDED) seenCount++;
