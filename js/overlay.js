@@ -1,8 +1,8 @@
 // overlay.js: everything drawn on top of the picture.
 //
-// For now that's the debug overlay (D key): frame rate, mask rate, presence
-// and a small preview of the mask. Stage 5 adds the research lines and the
-// week counter here.
+// For now that's the debug overlay (D key): frame rate, mask rate, presence,
+// strand counts, a marker on the head and a small preview of the mask.
+// Stage 5 adds the research lines and the week counter here.
 
 // Warm off-white from the type spec (#EDE6DA), at 85% opacity.
 const INK = [237, 230, 218, 217];
@@ -41,8 +41,27 @@ const Overlay = {
     text(line, width / 2, height / 2);
   },
 
-  drawDebug() {
+  drawDebug(r) {
     if (!this.debug) return;
+
+    // Head marker: a bracket across the head's width at its top, with a
+    // swatch of the sampled hair colour beside it.
+    if (Vision.head) {
+      const h = Vision.head;
+      const x0 = r.x + Body.mapX(h.x - h.w / 2) * r.w;
+      const x1 = r.x + Body.mapX(h.x + h.w / 2) * r.w;
+      const y = r.y + h.y * r.h;
+      stroke(INK);
+      strokeWeight(1);
+      noFill();
+      line(x0, y, x1, y);
+      line(x0, y, x0, y + 8);
+      line(x1, y, x1, y + 8);
+      if (Vision.hairColor) {
+        fill(Vision.hairColor);
+        rect(x1 + 6, y - 6, 12, 12);
+      }
+    }
 
     const lines = [
       `fps    ${this.fps.toFixed(0)}`,
@@ -52,6 +71,8 @@ const Overlay = {
       `vision ${Vision.w}x${Vision.h}`,
       `plate  ${(Vision.plateSeen * 100).toFixed(0)}% of room seen`,
       `narrow ${(Body.narrowing * 100).toFixed(1)}%`,
+      `head   ${Vision.head ? `from ${Vision.head.source}` : 'none'}`,
+      `strands ${Strands.count} falling · ${Strands.landed} landed`,
     ];
 
     // Mask preview, bottom left, on a dark backing.

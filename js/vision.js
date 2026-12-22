@@ -15,8 +15,11 @@
 //   Vision.safeMask  p5.Image, opaque where it's safe to learn the clean plate
 //   Vision.coverMask p5.Image, opaque over the person plus a margin
 //   Vision.plateSeen share of the room the clean plate has seen empty (0..1)
-//   Vision.headTop   (stage 3) top of the head
-//   Vision.hairColor (stage 3) colour sampled from the viewer's hair
+//   Vision.head      { x, y, w, source } the head: centre x, top y and width
+//                    in 0..1 of the frame; source is 'face' or 'mask'
+//   Vision.headTop   { x, y } the top of the head, same units
+//   Vision.hairColor [r, g, b] sampled from just above the face
+//   Vision.topAt(x)  the top edge of the silhouette at column x (0..1)
 //
 // The mask is in mirrored coordinates, the same as what the viewer sees.
 
@@ -40,6 +43,14 @@ const SAFETY_MARGIN = 5;
 // Someone counts as present when at least this share of the frame is person.
 const PRESENCE_MIN_SHARE = 0.03;
 
+// Face mesh runs on a larger copy than segmentation, because a face is a
+// small part of the frame. It doesn't need every frame: the head moves
+// slowly, so it runs about ten times a second to leave room for the mask.
+const FACE_WIDTH = 480;
+const FACE_INTERVAL_MS = 100;
+// A face older than this is ignored and the head comes from the mask alone.
+const FACE_STALE_MS = 600;
+
 const Vision = {
   segmenter: null,
   input: null, // p5.Graphics: the small mirrored copy the model reads
@@ -59,6 +70,12 @@ const Vision = {
   seen: null, // Uint8Array: 1 where the plate has learned the empty room
   grown: null, // Float32Array: scratch for growing the mask
   grownTmp: null,
+  faceMesher: null,
+  faceInput: null, // p5.Graphics: the mirrored copy face mesh reads
+  face: null, // latest face, { x0, x1, foreheadY } in 0..1, or null
+  faceTime: -Infinity,
+  topEdge: null, // Int16Array: per mask column, first person row, or -1
+  head: null,
   headTop: null,
   hairColor: null,
   started: false,
@@ -67,6 +84,7 @@ const Vision = {
   // Called from p5's preload(), so the sketch waits for the model to load.
   preload() {
     this.segmenter = ml5.bodySegmentation('SelfieSegmentation', { maskType: 'person' });
+    this.faceMesher = ml5.faceMesh({ maxFaces: 1, refineLandmarks: false, flipped: false });
   },
 
   // Called once the camera is delivering frames, when we know its size.
@@ -84,10 +102,43 @@ const Vision = {
     this.seen = new Uint8Array(this.w * this.h);
     this.grown = new Float32Array(this.w * this.h);
     this.grownTmp = new Float32Array(this.w * this.h);
+    this.topEdge = new Int16Array(this.w).fill(-1);
+    this.faceInput = makeLayer(FACE_WIDTH, Math.round((FACE_WIDTH * camera.height) / camera.width));
 
     this.takeFrame();
     this.segmenter.detectStart(this.input, (result) => this.onSegmentation(result));
+    this.faceLoop();
     this.started = true;
+  },
+
+  // Runs face mesh about ten times a second, forever.
+  async faceLoop() {
+    for (;;) {
+      const g = this.faceInput;
+      this.camera.drawMirrored(g, 0, 0, g.width, g.height);
+      try {
+        const faces = await this.faceMesher.detect(g);
+        this.onFace(faces[0], g.width, g.height);
+      } catch (err) {
+        console.warn('face mesh failed on a frame', err);
+      }
+      await new Promise((resolve) => setTimeout(resolve, FACE_INTERVAL_MS));
+    }
+  },
+
+  // Keeps just what we need from a face: its left and right edges, and the
+  // top of the forehead (keypoint 10 in the face mesh), all in 0..1.
+  onFace(face, w, h) {
+    if (!face) {
+      this.face = null;
+      return;
+    }
+    this.face = {
+      x0: face.box.xMin / w,
+      x1: face.box.xMax / w,
+      foreheadY: face.keypoints[10].y / h,
+    };
+    this.faceTime = millis();
   },
 
   // Copies the current camera frame for the model to read next, at both
@@ -163,10 +214,134 @@ const Vision = {
     if (weightSum > 0) this.centreX = weightedX / weightSum / this.w;
     this.maskUpdates++;
 
+    this.findTopEdge();
+    this.findHead();
+    if (this.head) this.sampleHairColor();
+
     // The plate learns from the frame this mask was made from, then we hand
     // the model the next frame.
     this.camera.learnPlate(this.frame, this.safeMask);
     this.takeFrame();
+  },
+
+  // For every column of the mask, the first row (from the top) that is
+  // person, or -1 if the column is empty. That's the silhouette's top edge.
+  findTopEdge() {
+    for (let x = 0; x < this.w; x++) {
+      let top = -1;
+      for (let y = 0; y < this.h; y++) {
+        if (this.alpha[y * this.w + x] > 0.5) {
+          top = y;
+          break;
+        }
+      }
+      this.topEdge[x] = top;
+    }
+  },
+
+  // Top edge of the silhouette at x (0..1), in 0..1, or null if no one's there.
+  topAt(x) {
+    const col = Math.min(this.w - 1, Math.max(0, Math.round(x * (this.w - 1))));
+    const top = this.topEdge[col];
+    return top < 0 ? null : top / this.h;
+  },
+
+  // Works out where the head is. With a recent face, the head spans the
+  // face's width and its top is the highest point of the silhouette above
+  // it: the top of the hair, a hijab, a cap, or a bald head alike. With no
+  // face (someone turned away), the head is the highest part of the
+  // silhouette. The result is smoothed so it doesn't jitter.
+  findHead() {
+    if (!this.present) {
+      this.head = null;
+      this.headTop = null;
+      return;
+    }
+
+    let found = null;
+    const faceFresh = this.face && millis() - this.faceTime < FACE_STALE_MS;
+
+    if (faceFresh) {
+      const c0 = Math.max(0, Math.floor(this.face.x0 * this.w));
+      const c1 = Math.min(this.w - 1, Math.ceil(this.face.x1 * this.w));
+      let top = Infinity;
+      for (let c = c0; c <= c1; c++) {
+        if (this.topEdge[c] >= 0 && this.topEdge[c] < top) top = this.topEdge[c];
+      }
+      if (top !== Infinity) {
+        found = {
+          x: (this.face.x0 + this.face.x1) / 2,
+          y: top / this.h,
+          w: (this.face.x1 - this.face.x0) * 1.15,
+          source: 'face',
+        };
+      }
+    }
+
+    if (!found) {
+      // Highest column of the silhouette, then widen left and right while
+      // the edge stays within a head's height of it.
+      let best = -1;
+      for (let x = 0; x < this.w; x++) {
+        const t = this.topEdge[x];
+        if (t >= 0 && (best < 0 || t < this.topEdge[best])) best = x;
+      }
+      const limit = this.topEdge[best] + this.bodyBox.h * this.h * 0.12;
+      let left = best;
+      let right = best;
+      while (left > 0 && this.topEdge[left - 1] >= 0 && this.topEdge[left - 1] <= limit) left--;
+      while (right < this.w - 1 && this.topEdge[right + 1] >= 0 && this.topEdge[right + 1] <= limit) right++;
+      found = {
+        x: (left + right + 1) / 2 / this.w,
+        y: this.topEdge[best] / this.h,
+        w: (right - left + 1) / this.w,
+        source: 'mask',
+      };
+    }
+
+    if (!this.head) {
+      this.head = found;
+    } else {
+      const k = 0.4; // How far to move towards the new estimate each update.
+      this.head.x += (found.x - this.head.x) * k;
+      this.head.y += (found.y - this.head.y) * k;
+      this.head.w += (found.w - this.head.w) * k;
+      this.head.source = found.source;
+    }
+    this.headTop = { x: this.head.x, y: this.head.y };
+  },
+
+  // Samples the colour of whatever is on top of the head, from the same
+  // full-size frame the mask came from. With a face, that's the band between
+  // the top of the head and the forehead; without one, just below the top
+  // edge. Strands take this colour, so they look like the viewer's own.
+  sampleHairColor() {
+    let y = this.head.y + 0.03;
+    if (this.face && millis() - this.faceTime < FACE_STALE_MS) {
+      y = (this.head.y + this.face.foreheadY) / 2;
+    }
+    const f = this.frame;
+    const size = Math.max(4, Math.round(f.width * 0.02));
+    const px = Math.round(this.head.x * f.width - size / 2);
+    const py = Math.round(y * f.height - size / 2);
+    if (px < 0 || py < 0 || px + size > f.width || py + size > f.height) return;
+
+    const pixels = f.drawingContext.getImageData(px, py, size, size).data;
+    const sum = [0, 0, 0];
+    for (let i = 0; i < pixels.length; i += 4) {
+      sum[0] += pixels[i];
+      sum[1] += pixels[i + 1];
+      sum[2] += pixels[i + 2];
+    }
+    const count = pixels.length / 4;
+    const sample = sum.map((s) => s / count);
+
+    if (!this.hairColor) {
+      this.hairColor = sample;
+    } else {
+      // Drift slowly towards new samples, so one odd frame doesn't show.
+      this.hairColor = this.hairColor.map((c, i) => c + (sample[i] - c) * 0.2);
+    }
   },
 
   // Builds the safe and cover masks from the person mask grown outward by

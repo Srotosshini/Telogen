@@ -34,6 +34,12 @@ const Body = {
     return this.amount * NARROW_MAX;
   },
 
+  // Where a point at x (0..1 of the frame) ends up once the body is
+  // narrowed. Strands use this so they leave the head where it's drawn.
+  mapX(x) {
+    return this.centreX + (x - this.centreX) * (1 - this.narrowing);
+  },
+
   // r is the on-screen rectangle the camera image covers.
   draw(r) {
     const w = Camera.width;
