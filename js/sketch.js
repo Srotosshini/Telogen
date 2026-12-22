@@ -4,7 +4,7 @@
 // timeline decides what should be happening; the body, the strands and the
 // overlay are drawn in that order.
 //
-// Keys: D debug overlay · T time 10x faster · R reset
+// Keys: D debug overlay · T time 10x faster · R reset · M sound
 // With the debug overlay on: → skip to the next state ·
 // B drop 500 strands (performance test) · hold P to see the clean plate
 
@@ -19,6 +19,8 @@ function setup() {
   pixelDensity(1);
   Camera.setup();
   Strands.resize(width, height);
+  // Canvas text doesn't trigger a font download by itself, so ask for it.
+  document.fonts.load(`20px "${SERIF}"`);
 }
 
 function draw() {
@@ -26,7 +28,10 @@ function draw() {
   Overlay.measure();
 
   if (!Camera.ready) {
-    Overlay.message('waiting for camera · allow camera access to begin');
+    Overlay.message(
+      'Please allow the camera to begin.',
+      'Everything stays in this browser. Nothing is stored or sent.'
+    );
     return;
   }
 
@@ -52,15 +57,22 @@ function draw() {
   } else {
     Body.draw(r);
   }
+  Overlay.drawShade(dt, r);
   Strands.draw();
+  Sound.update(dt, Strands.landed);
 
+  Overlay.drawText(dt);
   Overlay.drawDebug(r);
 }
 
 function keyPressed() {
   if (key === 'd' || key === 'D') Overlay.debug = !Overlay.debug;
   if (key === 't' || key === 'T') Timeline.speed = Timeline.speed === 1 ? 10 : 1;
-  if (key === 'r' || key === 'R') Timeline.reset();
+  if (key === 'r' || key === 'R') {
+    Timeline.reset();
+    Strands.reset();
+  }
+  if (key === 'm' || key === 'M') Sound.toggle();
 
   if (!Overlay.debug) return;
   if (keyCode === RIGHT_ARROW) Timeline.skip();

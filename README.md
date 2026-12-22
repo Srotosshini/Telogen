@@ -36,17 +36,20 @@ Every push to `main` publishes the site to GitHub Pages through `.github/workflo
 
 - [p5.js](https://p5js.org/) 1.11.13
 - [ml5.js](https://ml5js.org/) 1.5.1
+- [Tone.js](https://tonejs.github.io/) 15.1.22, downloaded only when sound is first turned on
+- [EB Garamond](https://github.com/octaviopardo/EBGaramond12), included in `fonts/` under the SIL Open Font License
 
-Both are loaded from a CDN at the exact versions above, set in `index.html`.
+The three libraries are loaded from a CDN at the exact versions above, set in `index.html` and `js/sound.js`.
 
 ## Status
 
-Stages 0 to 4 of 7 are built: setup, camera and mask, clean plate and narrowing, head and strands, and the timeline. Text and sound come next.
+Stages 0 to 5 of 7 are built: setup, camera and mask, clean plate and narrowing, head and strands, the timeline, and text and sound. Testing and polish come next.
 
 ## Keys
 
 - **D** shows or hides the debug overlay
 - **T** runs time 10x faster
 - **R** resets
+- **M** turns the sound on or off (off by default)
 
 With the debug overlay on: **right arrow** skips to the next state, **B** drops 500 strands, and holding **P** shows the clean plate.

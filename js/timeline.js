@@ -152,11 +152,10 @@ const Timeline = {
     }
   },
 
-  // Back to IDLE with nothing on the floor (R key).
+  // Back to IDLE (R key). The sketch clears the strands at the same time.
   reset() {
     this.absentTime = LEAVE_GRACE_SECONDS;
     this.go('IDLE');
-    this.clearPile = true;
     this.computeOutputs();
   },
 
