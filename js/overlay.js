@@ -16,10 +16,10 @@ const MONO = 'monospace';
 // depression; always say the hair loss is usually temporary; name no brand.
 const RESEARCH_LINES = [
   { week: 10.5, text: 'Hair can begin to fall two to three months after rapid weight loss.' },
-  { week: 14.5, text: 'For people taking GLP-1 drugs the risk is low: fewer than 7 in 1,000 a year.' },
-  { week: 18.5, text: 'In one large study, that was 37% higher than on another type of diabetes drug.' },
+  { week: 14.5, text: 'In one large study of people with diabetes on GLP-1 drugs, fewer than 7 in 1,000 a year were diagnosed with hair loss.' },
+  { week: 18.5, text: 'That was 37% higher than on another type of diabetes drug.' },
   { week: 22.5, text: 'People with this kind of hair loss can also have higher anxiety and depression scores.' },
-  { week: 26.5, text: 'No study has measured how it feels to lose hair on these drugs.' },
+  { week: 26.5, text: 'No study found so far has measured how it feels to lose hair on these drugs.' },
 ];
 const LINE_WEEKS = 3.2; // How long each stays: about 9.6 seconds.
 
@@ -157,11 +157,11 @@ const Overlay = {
   // so the pile never covers it.
   lineBox() {
     const size = this.serifSize();
-    return {
-      size,
-      bottom: height * (1 - FLOOR_BAND) - this.margin(),
-      boxWidth: Math.min(width - this.margin() * 2, size * 21),
-    };
+    const boxWidth = Math.min(width - this.margin() * 2, size * 21);
+    // Room for 3 rows of text, or 5 on narrow screens, where lines wrap more.
+    const boxHeight = size * (boxWidth < size * 20 ? 6.4 : 4);
+    const bottom = height * (1 - FLOOR_BAND) - this.margin();
+    return { size, bottom, boxWidth, boxHeight };
   },
 
   // Darkens the picture behind each piece of text, only as much as that
@@ -169,8 +169,8 @@ const Overlay = {
   // the words are easy to read. Drawn before the strands so they stay clear.
   // `r` is where the camera image sits on screen.
   drawShade(dt, r) {
-    const { size, bottom, boxWidth } = this.lineBox();
-    const lineTop = bottom - size * 4;
+    const { size, bottom, boxWidth, boxHeight } = this.lineBox();
+    const lineTop = bottom - boxHeight;
     const weekBottom = this.margin() * 2 + 20;
 
     this.shadeAge += dt;
@@ -213,7 +213,7 @@ const Overlay = {
     noStroke();
 
     if (this.line.opacity > 0.01 && this.line.words) {
-      const { size, bottom, boxWidth } = this.lineBox();
+      const { size, bottom, boxWidth, boxHeight } = this.lineBox();
       textFont(SERIF);
       textSize(size);
       textLeading(size * 1.25);
@@ -221,7 +221,7 @@ const Overlay = {
       textAlign(LEFT, BOTTOM);
 
       this.ink(this.line.opacity);
-      text(this.line.words, margin, bottom - size * 4, boxWidth, size * 4);
+      text(this.line.words, margin, bottom - boxHeight, boxWidth, boxHeight);
     }
 
     if (this.weekOpacity > 0.01) {

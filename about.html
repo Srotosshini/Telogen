@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telogen: about the piece</title>
+  <meta name="description" content="How and why Telogen was made: a webcam mirror in which the body slowly thins while the hair starts to fall.">
+  <link rel="stylesheet" href="about.css">
+</head>
+<body>
+  <header>
+    <svg viewBox="0 0 340 620" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <path d="M193 19Q184 33 179 40Q175 47 172 55Q169 63 167 72Q164 80 161 88"/>
+      <path d="M91 66Q99 81 105 87Q111 93 120 92Q128 92 137 91Q145 90 153 88"/>
+      <path d="M205 100Q220 110 228 107Q236 105 241 98Q245 91 244 82Q242 74 235 70"/>
+      <path d="M167 133Q157 147 152 154Q148 161 142 167Q136 173 130 180Q124 186 119 193"/>
+      <path d="M289 186Q280 200 275 207Q270 214 265 221Q259 227 254 234Q249 241 242 245"/>
+      <path d="M256 207Q247 221 241 228Q235 234 228 238Q221 242 212 240Q204 238 198 232"/>
+      <path d="M157 261Q162 278 164 286Q166 294 170 302Q173 310 177 318Q180 325 179 334"/>
+      <path d="M96 293Q111 301 119 303Q128 305 135 301Q143 298 149 292Q155 285 157 277"/>
+      <path d="M231 315Q241 329 245 336Q249 344 254 351Q259 358 263 365Q268 373 268 381"/>
+      <path d="M137 370Q134 387 134 396Q133 404 134 413Q136 421 141 427Q147 434 153 440"/>
+      <path d="M127 392Q126 409 130 417Q133 424 140 430Q147 435 154 439Q161 443 170 445"/>
+      <path d="M152 441Q145 456 138 461Q131 466 122 464Q114 463 106 459Q99 455 92 450"/>
+      <path d="M250 487Q258 502 263 509Q267 517 275 520Q283 524 290 528Q298 531 306 534"/>
+      <path d="M163 517Q174 529 183 531Q191 532 199 530Q208 528 213 522Q218 515 221 507"/>
+      <path d="M135 555Q143 570 147 577Q150 585 152 593Q153 601 151 610Q148 618 143 625"/>
+    </svg>
+    <h1>Telogen</h1>
+    <p>A mirror that gives you what you wanted and quietly takes something you didn&rsquo;t agree to.</p>
+    <a class="live" href="./">Try it live</a>
+    <p class="note">Needs a webcam. Nothing is stored or sent.</p>
+  </header>
+
+  <main>
+    <!-- Each video and still stays hidden until its file exists: see media/README.md. -->
+    <section class="film" hidden>
+      <video src="media/demo.mp4" controls muted loop playsinline preload="metadata" aria-label="Someone stands in front of the mirror. Their body slowly narrows, hair falls and piles up, and after they step away it fades into regrowth."></video>
+    </section>
+
+    <section>
+      <h2>The gap</h2>
+      <p>GLP-1 drugs help many people, and they promise a smaller body. For some, a few months in, hair begins to fall. Research has counted how often this happens. I found no study that asked how it feels.</p>
+      <ul class="facts">
+        <li>
+          <p>The risk is small but real. In weight-loss trials, about 3 to 5 in 100 people reported hair loss, against 1 in 100 on placebo. In adults with type 2 diabetes, fewer than 7 in 1,000 a year were diagnosed with it: 37% more than on another type of diabetes drug.</p>
+          <p class="note"><a href="https://journals.sagepub.com/doi/10.1177/00368504261444578">Systematic review, Science Progress, 2026</a>. <a href="https://doi.org/10.1136/bmj-2026-100077">BMJ, 2026</a>. The BMJ study shows a link, not a cause.</p>
+        </li>
+        <li>
+          <p>It&rsquo;s usually temporary. The common type, telogen effluvium, often starts two to three months after a trigger such as rapid weight loss.</p>
+          <p class="note"><a href="https://jcdr.net/ReadXMLFile.aspx?id=15565">Journal of Clinical and Diagnostic Research, 2021</a></p>
+        </li>
+        <li>
+          <p>It can come with low mood. In one study, 205 people with this kind of hair loss had higher depression, anxiety and stress scores than people without it.</p>
+          <p class="note"><a href="https://pubmed.ncbi.nlm.nih.gov/40965527/">European Journal of Dermatology, 2025</a>. The study wasn&rsquo;t about GLP-1 drugs, and can&rsquo;t say which came first.</p>
+        </li>
+      </ul>
+      <p><em>Telogen</em> puts the viewer inside that gap, in real time, with their own body. It&rsquo;s named after the resting phase a hair enters before it falls out.</p>
+    </section>
+
+    <section>
+      <h2>The piece</h2>
+      <p>You drive it only by being there. A visit lasts about 90 seconds, at one week every three seconds, and always ends in regrowth.</p>
+      <ol class="visit">
+        <li><b>Idle</b><span>nobody there</span><p>An empty room and two words: <em>stand here</em>.</p></li>
+        <li><b>Arrive</b><span>week 0</span><p>A plain mirror. It&rsquo;s you.</p></li>
+        <li><b>Gain</b><span>week 1 to 10</span><p>Your body narrows, too slowly to see it happen. It stops at 12% narrower, by week 24.</p></li>
+        <li class="falling"><b>Shed</b><span>week 10 to 24</span><p>A few strands fall, in the colour of your own hair. Then more.</p></li>
+        <li class="falling"><b>Peak</b><span>week 24 to 30</span><p>The fall is at its heaviest, and the pile at your feet keeps growing.</p></li>
+        <li><b>Regrow</b><span>15 seconds</span><p>The shedding stops and the pile fades away. This happens whether you stay to the end or walk off halfway.</p></li>
+      </ol>
+      <div class="stills">
+        <figure hidden><img src="media/still-arrive.jpg" alt="A person standing in front of the mirror, unchanged"><figcaption>Arrive</figcaption></figure>
+        <figure hidden><img src="media/still-gain.jpg" alt="The person in the mirror, slightly narrower"><figcaption>Gain</figcaption></figure>
+        <figure hidden><img src="media/still-shed.jpg" alt="Strands of hair falling in front of the person"><figcaption>Shed</figcaption></figure>
+        <figure hidden><img src="media/still-regrow.jpg" alt="The fallen strands fading away"><figcaption>Regrow</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>How it works</h2>
+      <p>A machine learning model decides, frame by frame, what counts as you and what is background. The piece reshapes the body the model finds and drops hair from the head it locates. Everything runs in the browser, using p5.js and ml5.js.</p>
+      <div class="flow">
+        <div><p>Camera</p><p class="note">Mirrored webcam image, and a learned picture of the empty room</p></div>
+        <div class="down" aria-hidden="true">&darr;</div>
+        <div class="pair">
+          <div><p>Vision</p><p class="note">Where is the person, their head, and what colour is their hair?</p></div>
+          <div><p>Timeline</p><p class="note">Is someone there? How long have they stayed? What happens next?</p></div>
+        </div>
+        <div class="down" aria-hidden="true">&darr;</div>
+        <div class="layers">
+          <div><b>Room</b><p class="note">with nobody in it</p></div>
+          <div><b>Body</b><p class="note">cut out and narrowed</p></div>
+          <div><b>Strands</b><p class="note">falling, then a pile</p></div>
+          <div><b>Text</b><p class="note">research lines and weeks</p></div>
+        </div>
+      </div>
+      <p>In game terms, it&rsquo;s a real-time state machine, a particle system with verlet physics, an offscreen render layer and a frame budget:</p>
+      <ul>
+        <li>The models see a copy of the camera image only 320 pixels wide, while the layers draw at full resolution.</li>
+        <li>At most 2,500 strands are simulated at once. Once a strand lands, it&rsquo;s drawn into the pile layer and stops costing anything, so the pile can keep growing.</li>
+        <li>The target is 24 frames a second or more on a mid-range laptop. If a high-resolution screen can&rsquo;t keep up, the piece lowers its own sharpness.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Design decisions</h2>
+      <h3>A clean plate that keeps learning</h3>
+      <p>When a body narrows, something has to fill the space it leaves. The piece learns the empty room from every part of the picture where nobody is standing, and shows that instead of a hole or a smear.</p>
+      <h3>Your hair, not generic hair</h3>
+      <p>Strand colour is sampled from the pixels at the top of the viewer&rsquo;s own head. That&rsquo;s what makes the loss personal.</p>
+      <h3>Strands for everyone</h3>
+      <p>Strands leave from the top of the silhouette, not from detected hair. The piece is designed to work for someone wearing a hijab, a turban or a cap, or with no hair at all: the strands take the colour of whatever is there.</p>
+      <h3>Always ending in regrowth</h3>
+      <p>No path through the piece ends on loss, because this kind of hair loss is usually temporary. Leaving that out would be inaccurate and needlessly frightening.</p>
+    </section>
+
+    <section>
+      <h2>Care</h2>
+      <p>The piece handles people&rsquo;s bodies and a health topic, so these rules are part of the design.</p>
+      <ul>
+        <li>All the machine learning runs on your device. No camera frame is stored, uploaded or logged.</li>
+        <li>It isn&rsquo;t against these drugs, and it doesn&rsquo;t treat weight as a flaw. There&rsquo;s no scale, no body measurement and no before and after.</li>
+        <li>On screen, it says &ldquo;can&rdquo; and &ldquo;usually&rdquo;, and names no brand.</li>
+        <li>It never says the drugs cause depression. In January 2026 the US regulator reviewed the evidence and <a href="https://www.fda.gov/drugs/drug-safety-communications/fda-requests-removal-suicidal-behavior-and-ideation-warning-glucagon-peptide-1-receptor-agonist-glp">asked for suicide warnings to be removed</a> from the labels that carried them.</li>
+      </ul>
+      <p>If hair loss or low mood is affecting you, talk to a doctor.</p>
+    </section>
+
+    <section>
+      <h2>What I learned</h2>
+      <p>The model always runs slightly behind the camera. At first the piece learned the empty room from the live picture, and people left ghosts in it: the mask hadn&rsquo;t caught up with where they were. Learning only from the exact frame the model had looked at fixed it.</p>
+      <p>Honest wording took as much care as the code. A line saying the risk was &ldquo;fewer than 7 in 1,000&rdquo; was true of the study and wrong as a general claim, because everyone in that study had diabetes. It now says so.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>By Srotosshini, 2026.</p>
+    <p><a href="./">Try it live</a> &nbsp; <a href="https://github.com/Srotosshini/Telogen">Code on GitHub</a></p>
+  </footer>
+
+  <script>
+    // Reveal the video and stills whose files exist.
+    const film = document.querySelector('.film');
+    const video = film.querySelector('video');
+    const reveal = () => {
+      film.hidden = false;
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) video.play().catch(() => {});
+    };
+    if (video.readyState >= 1) reveal();
+    else video.addEventListener('loadedmetadata', reveal);
+    for (const img of document.querySelectorAll('.stills img')) {
+      const show = () => (img.closest('figure').hidden = false);
+      if (img.complete && img.naturalWidth) show();
+      else img.addEventListener('load', show);
+    }
+  </script>
+</body>
+</html>

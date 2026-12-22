@@ -53,9 +53,9 @@ const Camera = {
       this.video = null;
       this.problem =
         err.name === 'NotAllowedError'
-          ? 'The camera is blocked. Allow it in your browser, then reload.'
+          ? 'The camera is blocked. Allow it in your browser, then try again.'
           : err.name === 'NotReadableError'
-            ? 'The camera is busy in another app. Close that app, then reload.'
+            ? 'The camera is busy in another app. Close that app, then try again.'
             : 'No camera was found. This piece needs one to be a mirror.';
     }
   },

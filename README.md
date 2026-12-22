@@ -4,6 +4,8 @@ A webcam mirror in which the viewer's body slowly thins while their hair starts 
 
 *A mirror that gives you what you wanted and quietly takes something you didn't agree to.*
 
+**[Try it live](https://srotosshini.github.io/Telogen/)** (needs a webcam) or **[read the case study](https://srotosshini.github.io/Telogen/about.html)**.
+
 The full concept, research, design and build plan are in [PLAN.md](PLAN.md).
 
 ## Privacy
@@ -43,7 +45,7 @@ The three libraries are loaded from a CDN at the exact versions above, set in `i
 
 ## Status
 
-Stages 0 to 5 of 7 are built. Stage 6 is under way: the visual polish is done, and testing with people comes next (see [TESTING.md](TESTING.md)).
+Built and live. Still to do: testing with people (see [TESTING.md](TESTING.md)), and the demo video and stills (see [media/README.md](media/README.md)).
 
 ## Keys
 

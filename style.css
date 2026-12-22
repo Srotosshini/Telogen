@@ -32,3 +32,73 @@ canvas {
   font: 22px 'EB Garamond', serif;
   color: rgba(237, 230, 218, 0.85);
 }
+
+/* When the live piece can't run: the demo video, if there is one, and why. */
+#fallback {
+  position: fixed;
+  inset: 0;
+  background: #0e0d0c;
+  color: rgba(237, 230, 218, 0.85);
+  font: 22px/1.4 'EB Garamond', serif;
+}
+
+#fallback[hidden],
+#fallback [hidden] {
+  display: none;
+}
+
+#fallback video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+#fallback .words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  text-align: center;
+}
+
+/* Over the video, the words sit in a shaded band along the bottom. */
+#fallback.playing .words {
+  top: auto;
+  padding-top: 96px;
+  background: linear-gradient(transparent, rgba(14, 13, 12, 0.85) 45%);
+}
+
+#fallback p {
+  max-width: 24em;
+  margin: 0;
+}
+
+#fallback button {
+  padding: 10px 26px;
+  border: 1px solid rgba(237, 230, 218, 0.5);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#fallback button:hover {
+  border-color: #ede6da;
+}
+
+#fallback a {
+  padding: 8px;
+  color: inherit;
+  font-size: 18px;
+}
+
+#fallback :focus-visible {
+  outline: 2px solid #ede6da;
+  outline-offset: 4px;
+}

@@ -8,7 +8,7 @@ Dec 21, 2026 · @Srotosshini
 
 **One line:** A mirror that gives you what you wanted and quietly takes something you didn’t agree to.
 
-**Artist statement (draft):** GLP-1 drugs promise a smaller body. For some users, around three months in, hair begins to fall. Research has counted how often this happens, but no study has asked how it feels. *Telogen* puts the viewer inside that gap, in real time, with their own body.
+**Artist statement (draft):** GLP-1 drugs promise a smaller body. For some users, around three months in, hair begins to fall. Research has counted how often this happens, but no study found so far has asked how it feels. *Telogen* puts the viewer inside that gap, in real time, with their own body.
 
 **What the viewer should feel, in order**
 
@@ -29,13 +29,14 @@ The piece rests on four facts that are well supported and one gap that is the po
 
 | Claim | Figure | Strength | Source |
 | --- | --- | --- | --- |
-| GLP-1 drugs raise hair-loss risk | 6.91 vs 5.04 cases per 1,000 person-years (37% higher than SGLT-2 inhibitors) | Strong: large BMJ cohort, July 2026 | [Futura summary of the BMJ study](https://www.futura-sciences.com/en/hair-loss-this-possible-side-effect-of-ozempic-and-mounjaro-has-researchers-intrigued_37691/) |
-| Absolute risk is low | Fewer than 7 in 1,000 users a year | Strong | [Futura](https://www.futura-sciences.com/en/heres-why-these-anti-diabetes-drugs-may-raise-the-risk-of-hair-loss_38364/) |
+| GLP-1 drugs raise hair-loss risk | 6.91 vs 5.04 cases per 1,000 person-years (37% higher than SGLT-2 inhibitors) | Strong: large BMJ cohort of adults with type 2 diabetes, July 2026. Shows a link, not a cause | [BMJ study](https://doi.org/10.1136/bmj-2026-100077); [Futura summary](https://www.futura-sciences.com/en/hair-loss-this-possible-side-effect-of-ozempic-and-mounjaro-has-researchers-intrigued_37691/) |
+| Absolute risk is low in people with type 2 diabetes | Fewer than 7 in 1,000 users a year diagnosed | Strong | [Futura](https://www.futura-sciences.com/en/heres-why-these-anti-diabetes-drugs-may-raise-the-risk-of-hair-loss_38364/) |
+| It is more common in weight-loss trials | About 3 to 5 in 100 people, against 1 in 100 on placebo | Strong: trial results in a 2026 systematic review | [Systematic review, SAGE 2026](https://journals.sagepub.com/doi/10.1177/00368504261444578) |
 | The usual type is telogen effluvium, temporary and reversible | Shedding starts about 2 to 3 months after a trigger such as rapid weight loss | Strong | [Systematic review, SAGE 2026](https://journals.sagepub.com/doi/10.1177/00368504261444578); [JCDR 2021](https://jcdr.net/ReadXMLFile.aspx?id=15565) |
 | Telogen effluvium affects mood | Higher depression, anxiety and stress scores than matched controls | Moderate: one case-control study, 205 patients | [Eur J Dermatol 2025](https://pubmed.ncbi.nlm.nih.gov/40965527/) |
 | The drug itself does not raise suicidality or depression | FDA asked for the warning to be removed, Jan 2026 | Strong | [FDA Drug Safety Communication](https://www.fda.gov/drugs/drug-safety-communications/fda-requests-removal-suicidal-behavior-and-ideation-warning-glucagon-peptide-1-receptor-agonist-glp) |
 
-**The gap.** No study has measured the emotional impact of GLP-1 hair loss specifically. One survey called the psychosocial burden “substantial” without measuring it ([Alharbi et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965749/)).
+**The gap.** No study found so far has measured the emotional impact of GLP-1 hair loss specifically. One survey called the psychosocial burden “substantial” without measuring it ([Alharbi et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC12965749/)).
 
 **Wording rules for anything on screen**
 

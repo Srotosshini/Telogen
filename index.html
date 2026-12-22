@@ -19,7 +19,18 @@
   <!-- p5 shows this while the models load, then removes it. -->
   <div id="p5_loading">Everything stays in this browser. Nothing is stored or sent.<br>The mirror works best in even light, starting from an empty room.</div>
 
+  <!-- Shown when the live piece can't run: no camera, or it couldn't load. -->
+  <div id="fallback" hidden>
+    <video muted loop playsinline preload="none" hidden></video>
+    <div class="words">
+      <p role="alert"></p>
+      <button type="button">try it live</button>
+      <a href="about.html">about the piece</a>
+    </div>
+  </div>
+
   <!-- p5 draws the whole piece onto one full-window canvas. -->
+  <script src="js/fallback.js"></script>
   <script src="js/camera.js"></script>
   <script src="js/vision.js"></script>
   <script src="js/body.js"></script>

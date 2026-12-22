@@ -16,8 +16,9 @@ const MAX_STEP_SECONDS = 0.1;
 
 // If the models can't load, preload() would wait forever: say so instead.
 function onLoadProblem() {
-  const el = document.getElementById('p5_loading');
-  if (el) el.textContent = 'The mirror could not load. Check your connection, then reload.';
+  if (document.getElementById('p5_loading')) {
+    Fallback.show('The mirror could not load. Check your connection, then try again.');
+  }
 }
 window.addEventListener('error', onLoadProblem);
 window.addEventListener('unhandledrejection', onLoadProblem);
@@ -27,6 +28,7 @@ function preload() {
 }
 
 function setup() {
+  Fallback.hide(); // Everything loaded after all.
   createCanvas(windowWidth, windowHeight);
   pixelDensity(Sharpness.best());
   Look.setup();
@@ -41,7 +43,8 @@ function draw() {
   Overlay.measure();
 
   if (Camera.problem) {
-    Overlay.message(Camera.problem);
+    Fallback.show(Camera.problem);
+    noLoop();
     return;
   }
   if (!Camera.ready) {
