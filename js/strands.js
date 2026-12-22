@@ -53,6 +53,7 @@ const Strands = {
   colour: new Array(MAX_LIVE_STRANDS), // CSS colour string
 
   pile: null, // p5.Graphics, window-sized
+  pileOpacity: 1, // 0..1; the timeline fades the pile out during regrowth
   landed: 0, // strands in the pile
   spawnDebt: 0, // fractional strands owed by spawnAt()
   time: 0,
@@ -136,8 +137,18 @@ const Strands = {
   },
 
   // Moves every live strand on by dt seconds and lands those that arrive.
+  // Large steps (time sped up with T) are split into small ones so the
+  // physics stays stable; a long pause (a hidden tab) is capped.
   update(dt) {
-    dt = Math.min(dt, 1 / 30); // A long pause shouldn't fling strands.
+    dt = Math.min(dt, 0.5);
+    while (dt > 1e-6) {
+      const step = Math.min(dt, 1 / 30);
+      this.step(step);
+      dt -= step;
+    }
+  },
+
+  step(dt) {
     this.time += dt;
     const scale = height / 720;
     const keep = Math.exp(-DRAG * dt); // share of velocity kept after drag
@@ -229,8 +240,12 @@ const Strands = {
 
   // The pile first, then the strands still in the air.
   draw() {
-    if (this.pile) image(this.pile, 0, 0);
     const ctx = drawingContext;
+    if (this.pile && this.landed > 0 && this.pileOpacity > 0) {
+      ctx.globalAlpha = this.pileOpacity;
+      image(this.pile, 0, 0);
+      ctx.globalAlpha = 1;
+    }
     for (let s = 0; s < this.count; s++) drawStrand(ctx, this, s);
   },
 };

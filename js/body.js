@@ -63,6 +63,8 @@ const Body = {
       // 2. Erase the person: the plate, cut to the person plus a margin.
       this.cover.clear();
       this.cover.image(Camera.plate, 0, 0);
+      // Where the room has never been seen empty, bridge it instead.
+      if (Camera.plateFill) this.cover.image(Camera.plateFill, 0, 0, w, h);
       maskLayer(this.cover, Vision.coverMask);
       image(this.cover, 0, 0);
 

@@ -64,6 +64,7 @@ const Overlay = {
     }
 
     const lines = [
+      `state  ${Timeline.state} · week ${Timeline.week.toFixed(1)}${Timeline.speed > 1 ? ` · ${Timeline.speed}x` : ''}`,
       `fps    ${this.fps.toFixed(0)}`,
       `mask   ${this.maskRate.toFixed(0)} /s`,
       `person ${Vision.present ? 'yes' : 'no'}`,
@@ -82,7 +83,7 @@ const Overlay = {
     const py = height - ph - 16;
     noStroke();
     fill(0, 160);
-    rect(px - 8, py - lines.length * 16 - 16, pw + 16, ph + lines.length * 16 + 24, 4);
+    rect(px - 8, py - lines.length * 16 - 16, 250, ph + lines.length * 16 + 24, 4);
     fill(40);
     rect(px, py, pw, ph);
     image(Vision.mask, px, py, pw, ph);

@@ -14,14 +14,26 @@
 // them.) So the plate captures the whole room whenever nobody is in view,
 // keeps up with slow light changes, and never learns the person.
 
+// Parts of the room the plate has never seen empty (someone was already
+// standing there when the page opened) are filled in a second way: each row
+// is bridged with the room colours on either side of the gap. That's soft
+// and approximate, but much better than a ghost of the person.
+
 // How much of each masked frame goes into the plate (0..1).
 // Higher adapts to light changes faster.
 const PLATE_LEARN_RATE = 0.25;
+
+// A spot counts as seen only after this many person-free looks. Each look
+// replaces 25% of what was there, so after 12 about 97% of it is new. Any
+// sooner and the plate would still hold a faint picture of the person.
+const PLATE_LOOKS_NEEDED = 12;
 
 const Camera = {
   video: null,
   plate: null, // p5.Graphics: the empty room, mirrored, at camera resolution
   plateScratch: null, // p5.Graphics: reused while updating the plate
+  plateSmall: null, // p5.Graphics: the plate shrunk to the mask's size
+  plateFill: null, // p5.Image: bridged colours where the room was never seen
 
   setup() {
     this.video = createCapture({
@@ -90,6 +102,58 @@ const Camera = {
     this.plate.drawingContext.globalAlpha = PLATE_LEARN_RATE;
     this.plate.image(s, 0, 0);
     this.plate.drawingContext.globalAlpha = 1;
+  },
+
+  // Rebuilds plateFill at the mask's size. `looks` counts, per mask
+  // pixel, how often the plate has learned the empty room there. A pixel
+  // with too few looks is unseen. Every unseen run in a
+  // row is filled with a blend from the seen colour on its left to the one
+  // on its right; seen pixels stay transparent so the real plate shows.
+  updatePlateFill(looks, w, h) {
+    if (!this.plate) return;
+    if (!this.plateSmall) {
+      this.plateSmall = makeLayer(w, h);
+      this.plateFill = createImage(w, h);
+    }
+    this.plateSmall.clear();
+    this.plateSmall.image(this.plate, 0, 0, w, h);
+    const src = this.plateSmall.drawingContext.getImageData(0, 0, w, h).data;
+
+    this.plateFill.loadPixels();
+    const out = this.plateFill.pixels;
+
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      let x = 0;
+      while (x < w) {
+        if (looks[row + x] >= PLATE_LOOKS_NEEDED) {
+          out[(row + x) * 4 + 3] = 0;
+          x++;
+          continue;
+        }
+        // An unseen run from x0 up to (not including) x1.
+        const x0 = x;
+        while (x < w && looks[row + x] < PLATE_LOOKS_NEEDED) x++;
+        const x1 = x;
+        const left = x0 > 0 ? (row + x0 - 1) * 4 : -1;
+        const right = x1 < w ? (row + x1) * 4 : -1;
+        for (let k = x0; k < x1; k++) {
+          const o = (row + k) * 4;
+          if (left < 0 && right < 0) {
+            out[o + 3] = 0; // Nothing known on this row: leave it.
+            continue;
+          }
+          const t = left < 0 ? 1 : right < 0 ? 0 : (k - x0 + 1) / (x1 - x0 + 1);
+          for (let c = 0; c < 3; c++) {
+            const a = left < 0 ? src[right + c] : src[left + c];
+            const b = right < 0 ? src[left + c] : src[right + c];
+            out[o + c] = a + (b - a) * t;
+          }
+          out[o + 3] = 255;
+        }
+      }
+    }
+    this.plateFill.updatePixels();
   },
 };
 

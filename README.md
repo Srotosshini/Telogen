@@ -41,4 +41,12 @@ Both are loaded from a CDN at the exact versions above, set in `index.html`.
 
 ## Status
 
-Stage 0 of 7: setup. The page shows the loaded library versions on a blank canvas.
+Stages 0 to 4 of 7 are built: setup, camera and mask, clean plate and narrowing, head and strands, and the timeline. Text and sound come next.
+
+## Keys
+
+- **D** shows or hides the debug overlay
+- **T** runs time 10x faster
+- **R** resets
+
+With the debug overlay on: **right arrow** skips to the next state, **B** drops 500 strands, and holding **P** shows the clean plate.

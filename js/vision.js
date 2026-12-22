@@ -67,7 +67,7 @@ const Vision = {
   safeMask: null,
   coverMask: null,
   plateSeen: 0,
-  seen: null, // Uint8Array: 1 where the plate has learned the empty room
+  looks: null, // Uint8Array: person-free looks the plate has had, per pixel
   grown: null, // Float32Array: scratch for growing the mask
   grownTmp: null,
   faceMesher: null,
@@ -99,7 +99,7 @@ const Vision = {
     this.mask = createImage(this.w, this.h);
     this.safeMask = createImage(this.w, this.h);
     this.coverMask = createImage(this.w, this.h);
-    this.seen = new Uint8Array(this.w * this.h);
+    this.looks = new Uint8Array(this.w * this.h);
     this.grown = new Float32Array(this.w * this.h);
     this.grownTmp = new Float32Array(this.w * this.h);
     this.topEdge = new Int16Array(this.w).fill(-1);
@@ -221,6 +221,7 @@ const Vision = {
     // The plate learns from the frame this mask was made from, then we hand
     // the model the next frame.
     this.camera.learnPlate(this.frame, this.safeMask);
+    this.camera.updatePlateFill(this.looks, this.w, this.h);
     this.takeFrame();
   },
 
@@ -363,8 +364,8 @@ const Vision = {
       cover[i * 4] = cover[i * 4 + 1] = cover[i * 4 + 2] = 255;
       cover[i * 4 + 3] = (1 - ok) * 255;
 
-      if (ok > 0.9) this.seen[i] = 1;
-      seenCount += this.seen[i];
+      if (ok > 0.9 && this.looks[i] < PLATE_LOOKS_NEEDED) this.looks[i]++;
+      if (this.looks[i] >= PLATE_LOOKS_NEEDED) seenCount++;
     }
 
     this.safeMask.updatePixels();
